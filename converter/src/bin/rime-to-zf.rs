@@ -5,14 +5,17 @@ use std::{
 };
 
 use converter::Input;
+use glob::glob;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub fn main() {
     let input = Input::get();
     let mut map = FxHashMap::<String, (Vec<(u64, String)>, FxHashSet<String>)>::default();
     for reader in input
-        .from
+        .from_glob
         .into_iter()
+        .flat_map(|glob_str| glob(&glob_str).expect("错误的 glob"))
+        .map(|n| n.expect("错误的 path"))
         .map(|path| File::open(path).expect("打不开"))
         .map(|f| BufReader::new(f))
     {
@@ -55,7 +58,7 @@ pub fn main() {
         key_list.push((max, key));
     }
     key_list.sort_unstable_by(|a, b| b.cmp(a));
-    let mut lines = key_list
+    let lines = key_list
         .into_iter()
         .map(|(_, key)| {
             let (words, _) = map.get(key).unwrap();
@@ -64,6 +67,5 @@ pub fn main() {
                 .collect::<String>()
         })
         .collect::<Vec<_>>();
-    lines.sort();
-    fs::write("../result.txt", lines.join("\n")).expect("");
+    fs::write(input.to_file, lines.join("\n")).expect("");
 }
