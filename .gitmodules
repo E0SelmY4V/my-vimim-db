@@ -1,0 +1,6 @@
+[submodule "SleepyBagZrm"]
+	path = SleepyBagZrm
+	url = git@github.com:SleepyBag/rime-zrm
+[submodule "zfdemo"]
+	path = zfdemo
+	url = git@github.com:ZSaberLv0/ZFVimIM_pinyin_huge
