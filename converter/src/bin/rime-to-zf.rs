@@ -9,7 +9,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 pub fn main() {
     let input = Input::get();
-    let mut map = FxHashMap::<String, (Vec<(u128, String)>, FxHashSet<String>)>::default();
+    let mut map = FxHashMap::<String, (Vec<(u64, String)>, FxHashSet<String>)>::default();
     for reader in input
         .from
         .into_iter()
@@ -46,12 +46,19 @@ pub fn main() {
                 .push((count.parse().expect("无法变成u128"), String::from(word)));
         }
     }
-    for l in map.values_mut() {
-        l.0.sort_unstable_by(|a, b| b.cmp(a));
+    let mut key_list = Vec::with_capacity(map.len());
+    for (_, (words, _)) in map.iter_mut() {
+        words.sort_unstable_by(|a, b| b.cmp(a));
     }
-    let mut lines = map
-        .iter()
-        .map(|(key, (words, _))| {
+    for (key, (words, _)) in map.iter() {
+        let max = words.iter().map(|(count, _)| *count).max().unwrap_or(0);
+        key_list.push((max, key));
+    }
+    key_list.sort_unstable_by(|a, b| b.cmp(a));
+    let mut lines = key_list
+        .into_iter()
+        .map(|(_, key)| {
+            let (words, _) = map.get(key).unwrap();
             repeat_n(key.as_str(), 1)
                 .chain(words.iter().flat_map(|(_, word)| [" ", word.as_str()]))
                 .collect::<String>()
