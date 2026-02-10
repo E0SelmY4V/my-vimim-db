@@ -1,0 +1,58 @@
+use std::{
+    fs::{self, File},
+    io::{BufRead, BufReader},
+    iter::repeat_n,
+};
+
+use clap::Parser;
+use converter::Input;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+pub fn main() {
+    let input = Input::parse();
+    let f = File::open(input.from).expect("打不开文件");
+    let reader = BufReader::new(f);
+    let mut flag: u8 = 0;
+    let mut map = FxHashMap::<String, (Vec<(u128, String)>, FxHashSet<String>)>::default();
+    for line in reader.lines() {
+        let line = line.expect("读不了了");
+        if flag != 2 && (line.find("---").is_some() || line.find("...").is_some()) {
+            flag += 1;
+            continue;
+        }
+        if line.starts_with("#") || line.is_empty() || flag != 2 {
+            continue;
+        }
+        let [word, keys, count] = line
+            .split("\t")
+            .collect::<Vec<&str>>()
+            .try_into()
+            .expect("错误行");
+        let key = keys
+            .split(" ")
+            .map(|n| n.split(";").next().unwrap())
+            .collect::<Vec<&str>>()
+            .join("");
+        let words = map.entry(key).or_insert((Vec::new(), FxHashSet::default()));
+        if words.1.get(word).is_some() {
+            continue;
+        }
+        words.1.insert(String::from(word));
+        words
+            .0
+            .push((count.parse().expect("无法变成u128"), String::from(word)));
+    }
+    for l in map.values_mut() {
+        l.0.sort();
+    }
+    let mut lines = map
+        .iter()
+        .map(|(key, (words, _))| {
+            repeat_n(key.as_str(), 1)
+                .chain(words.iter().flat_map(|(_, word)| [" ", word.as_str()]))
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>();
+    lines.sort();
+    fs::write("../result.txt", lines.join("\n")).expect("");
+}
