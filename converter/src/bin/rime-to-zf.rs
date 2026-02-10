@@ -4,46 +4,50 @@ use std::{
     iter::repeat_n,
 };
 
-use clap::Parser;
 use converter::Input;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub fn main() {
-    let input = Input::parse();
-    let f = File::open(input.from).expect("打不开文件");
-    let reader = BufReader::new(f);
-    let mut flag: u8 = 0;
+    let input = Input::get();
     let mut map = FxHashMap::<String, (Vec<(u128, String)>, FxHashSet<String>)>::default();
-    for line in reader.lines() {
-        let line = line.expect("读不了了");
-        if flag != 2 && (line.find("---").is_some() || line.find("...").is_some()) {
-            flag += 1;
-            continue;
+    for reader in input
+        .from
+        .into_iter()
+        .map(|path| File::open(path).expect("打不开"))
+        .map(|f| BufReader::new(f))
+    {
+        let mut flag: u8 = 0;
+        for line in reader.lines() {
+            let line = line.expect("读不了了");
+            if flag != 2 && (line.find("---").is_some() || line.find("...").is_some()) {
+                flag += 1;
+                continue;
+            }
+            if line.starts_with("#") || line.is_empty() || flag != 2 {
+                continue;
+            }
+            let [word, keys, count] = line
+                .split("\t")
+                .collect::<Vec<&str>>()
+                .try_into()
+                .expect("错误行");
+            let key = keys
+                .split(" ")
+                .map(|n| n.split(";").next().unwrap())
+                .collect::<Vec<&str>>()
+                .join("");
+            let words = map.entry(key).or_insert((Vec::new(), FxHashSet::default()));
+            if words.1.get(word).is_some() {
+                continue;
+            }
+            words.1.insert(String::from(word));
+            words
+                .0
+                .push((count.parse().expect("无法变成u128"), String::from(word)));
         }
-        if line.starts_with("#") || line.is_empty() || flag != 2 {
-            continue;
-        }
-        let [word, keys, count] = line
-            .split("\t")
-            .collect::<Vec<&str>>()
-            .try_into()
-            .expect("错误行");
-        let key = keys
-            .split(" ")
-            .map(|n| n.split(";").next().unwrap())
-            .collect::<Vec<&str>>()
-            .join("");
-        let words = map.entry(key).or_insert((Vec::new(), FxHashSet::default()));
-        if words.1.get(word).is_some() {
-            continue;
-        }
-        words.1.insert(String::from(word));
-        words
-            .0
-            .push((count.parse().expect("无法变成u128"), String::from(word)));
     }
     for l in map.values_mut() {
-        l.0.sort();
+        l.0.sort_unstable_by(|a, b| b.cmp(a));
     }
     let mut lines = map
         .iter()
