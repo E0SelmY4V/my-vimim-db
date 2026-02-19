@@ -9,10 +9,9 @@ use glob::glob;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 pub fn main() {
-    let input = Input::get();
+    let Input { to_file_name, from_glob } = Input::get();
     let mut map = FxHashMap::<String, (Vec<(u64, String)>, FxHashSet<String>)>::default();
-    for reader in input
-        .from_glob
+    for reader in from_glob
         .into_iter()
         .flat_map(|glob_str| glob(&glob_str).expect("错误的 glob"))
         .map(|n| n.expect("错误的 path"))
@@ -58,7 +57,11 @@ pub fn main() {
         key_list.push((max, key));
     }
     key_list.sort_unstable_by(|a, b| b.cmp(a));
-    let lines = key_list
+    let count_info = key_list
+        .iter()
+        .map(|(n, key)| format!("{key} {n}\n"))
+        .collect::<String>();
+    let dict_lines = key_list
         .into_iter()
         .map(|(_, key)| {
             let (words, _) = map.get(key).unwrap();
@@ -67,5 +70,8 @@ pub fn main() {
                 .collect::<String>()
         })
         .collect::<Vec<_>>();
-    fs::write(input.to_file, lines.join("\n")).expect("");
+    let to_file_dict = format!("{to_file_name}.txt");
+    let to_file_count = format!("{to_file_name}.count.txt");
+    fs::write(to_file_dict, dict_lines.join("\n")).expect("");
+    fs::write(to_file_count, count_info).expect("");
 }
